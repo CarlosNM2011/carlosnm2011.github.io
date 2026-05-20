@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+<title>Tractor y Ladrones</title>
+<style>
+  :root{
+    --glass: rgba(255,255,255,.16);
+    --glass2: rgba(255,255,255,.26);
+    --shadow: 0 12px 34px rgba(0,0,0,.32);
+    --shadow-btn: 0 8px 24px rgba(0,0,0,.4);
+  }
+  *{box-sizing:border-box;margin:0;padding:0;font-family:Arial, Helvetica, sans-serif}
+  body{overflow:hidden;background:#07161e;color:#fff}
+  .screen{position:fixed;inset:0;display:block;overflow:hidden}
+
+  @keyframes float {
+    0%, 100% { transform: translate(-50%, 0); }
+    50% { transform: translate(-50%, -12px); }
+  }
+  @keyframes pulse {
+    0% { transform: translate(-50%, -50%) scale(1); }
+    50% { transform: translate(-50%, -50%) scale(1.05); }
+    100% { transform: translate(-50%, -50%) scale(1); }
+  }
+
+  #menu{
+    background:
+      radial-gradient(circle at 18% 18%, rgba(255,255,255,.24), transparent 20%),
+      radial-gradient(circle at 85% 12%, rgba(255,220,92,.35), transparent 12%),
+      radial-gradient(circle at 78% 80%, rgba(0,0,0,.12), transparent 18%),
+      linear-gradient(180deg, #7ee05f 0%, #4fcf63 35%, #2a9c55 100%);
+  }
+  .menu-sky{
+    position:absolute;inset:0;
+    background:
+      radial-gradient(circle at 15% 16%, rgba(255,255,255,.95) 0 6%, transparent 7%),
+      radial-gradient(circle at 33% 12%, rgba(255,255,255,.88) 0 5%, transparent 6%),
+      radial-gradient(circle at 76% 14%, rgba(255,255,255,.94) 0 7%, transparent 8%),
+      radial-gradient(circle at 86% 18%, rgba(255,255,255,.88) 0 4%, transparent 5%);
+    opacity:.42;
+    pointer-events:none;
+  }
+  .menu-field{
+    position:absolute;left:-5%;right:-5%;bottom:-4%;
+    height:42%;
+    background:
+      radial-gradient(circle at 15% 20%, rgba(255,255,255,.08), transparent 14%),
+      radial-gradient(circle at 40% 35%, rgba(255,255,255,.07), transparent 12%),
+      linear-gradient(180deg,#8fe56b 0%, #5abc48 55%, #3d8f35 100%);
+    clip-path: polygon(0 18%, 14% 6%, 27% 11%, 44% 4%, 61% 11%, 76% 6%, 100% 15%, 100% 100%, 0 100%);
+    filter:saturate(1.12);
+  }
+  .title{
+    position:absolute;top:30px;left:50%;
+    font-size:clamp(2.2rem,5vw,4.8rem);
+    font-weight:900;letter-spacing:1px;
+    padding:.23em .58em;border-radius:24px;
+    background:linear-gradient(135deg, rgba(255,193,7,.34), rgba(255,255,255,.14));
+    border:2px solid rgba(255,255,255,.2);
+    box-shadow:var(--shadow);
+    text-shadow:0 3px 0 #6a3600, 0 0 16px rgba(255,214,0,.85);
+    backdrop-filter: blur(10px);
+    z-index:5;
+    animation: float 4s ease-in-out infinite;
+  }
+  .moneyBox{
+    position:absolute;top:18px;left:18px;z-index:6;
+    padding:10px 16px;border-radius:18px;
+    background:rgba(0,0,0,.45);border:1px solid rgba(255,255,255,.18);
+    box-shadow:var(--shadow);
+    font-size:1.15rem; font-weight: bold;
+    backdrop-filter: blur(8px);
+  }
+  .shopBtn{
+    position:absolute;top:18px;right:18px;z-index:6;
+    width:78px;height:78px;border:none;border-radius:22px;
+    background:linear-gradient(135deg,#ff8f00,#ffd54a);
+    box-shadow:var(--shadow);cursor:pointer;
+    font-size:2rem;color:#fff; transition: transform 0.2s;
+  }
+  .shopBtn:hover { transform: scale(1.08); }
+  .playBtn{
+    position:absolute;left:50%;top:58%;
+    width:min(350px,80vw);height:100px;border:none;border-radius:30px;
+    background:linear-gradient(135deg,#00c853,#b7f24a);
+    box-shadow:0 12px 0 #0a7632, 0 18px 34px rgba(0,0,0,.26);
+    color:#fff;font-size:2.25rem;font-weight:900;letter-spacing:1px;
+    cursor:pointer;z-index:6;
+    animation: pulse 2s infinite;
+  }
+  .playBtn:active{transform:translate(-50%,-46%) scale(0.95); animation:none;}
+  .hint{
+    position:absolute;left:50%;top:76%;transform:translateX(-50%);
+    padding:.6rem 1rem;border-radius:999px;
+    background:rgba(0,0,0,.35);backdrop-filter:blur(8px);
+    border:1px solid rgba(255,255,255,.2);z-index:6;
+    text-align:center;font-size:1.05rem; font-weight:bold;
+  }
+
+  @media (max-width: 700px){
+    .title{top:36px}
+    .playBtn{height:88px; font-size:1.9rem;}
+    .hint{width:90vw; font-size:.98rem;}
+  }
+</style>
+</head>
+<body>
+
+<div id="menu" class="screen">
+  <div class="menu-sky"></div>
+  <div class="menu-field"></div>
+  <div class="moneyBox">💰 $<span id="menuMoney">0</span></div>
+  <button class="shopBtn" id="openShopBtn" aria-label="Tienda">🛒</button>
+  <div class="title">Tractor y Ladrones</div>
+  <button class="playBtn" id="playBtn">JUGAR</button>
+  <div class="hint">Space para saltar · En tablet usa el botón de salto</div>
+</div>
+
+<script>
+function addMobileClick(element, callback) {
+  element.addEventListener('click', (e) => {
+    e.preventDefault();
+    callback();
+  });
+  element.addEventListener('touchstart', (e) => {
+    e.preventDefault();
+    callback();
+  }, {passive: false});
+}
+
+let money = Number(localStorage.getItem('money') || 0);
+const menuMoney = document.getElementById('menuMoney');
+
+function updateMoney(){
+  menuMoney.textContent = money;
+}
+
+function syncMoney(){
+  money = Number(localStorage.getItem('money') || 0);
+  updateMoney();
+}
+
+addMobileClick(document.getElementById('openShopBtn'), () => {
+  location.href = 'tienda.html';
+});
+
+addMobileClick(document.getElementById('playBtn'), () => {
+  location.href = 'juego.html';
+});
+
+updateMoney();
+window.addEventListener('focus', syncMoney);
+window.addEventListener('storage', syncMoney);
+setInterval(syncMoney, 400);
+</script>
+</body>
+</html>
